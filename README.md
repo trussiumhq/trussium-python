@@ -32,6 +32,19 @@ It forwards a supplied request ID as `X-Request-ID` and returns `APIError` for
 non-success runtime responses. It never installs the runtime or broadens tool
 authority.
 
+## Single-attempt chat
+
+When the target runtime implements the explicit single-attempt chat contract,
+`complete_once(payload, request_id=...)` makes one SDK POST to
+`/v1/chat/completions/single-attempt`. Omit `stream` or set it to `False`.
+The SDK does not follow redirects, retry, or fall back to the normal chat
+endpoint. An unsupported route surfaces the runtime's existing `APIError`
+(for example, HTTP 404). The runtime, not the SDK, enforces the provider-attempt
+limit. If you supply a custom HTTP client, ensure that its transport and
+authentication handlers do not replay requests. The request ID is a
+correlation ID, not a replay guarantee; a lost response does not show whether
+the runtime attempted the request.
+
 ## Bounded workflows
 
 The SDK provides typed request and result contracts for the runtime's bounded

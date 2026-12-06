@@ -49,6 +49,26 @@ class TrussiumClient:
         """Create one non-streaming chat completion."""
         return self._request("POST", "/v1/chat/completions", payload, request_id)
 
+    def complete_once(
+        self, payload: Mapping[str, Any], *, request_id: str | None = None
+    ) -> dict[str, Any]:
+        """Request a single provider attempt from a runtime that supports this contract.
+
+        The SDK issues one non-streaming POST, without following redirects,
+        retrying, or substituting the legacy endpoint. A supporting runtime
+        enforces the provider-attempt bound. A lost response does not establish
+        whether the request ran.
+        """
+        if payload.get("stream", False) is not False:
+            raise ValueError("complete_once requires non-streaming chat")
+        return self._request(
+            "POST",
+            "/v1/chat/completions/single-attempt",
+            payload,
+            request_id,
+            require_success_without_redirects=True,
+        )
+
     def readiness(self) -> dict[str, Any]:
         """Return the runtime readiness response."""
         return self._request("GET", "/health/ready")
@@ -160,13 +180,20 @@ class TrussiumClient:
         path: str,
         payload: Mapping[str, Any] | None = None,
         request_id: str | None = None,
+        *,
+        require_success_without_redirects: bool = False,
     ) -> dict[str, Any]:
         headers = {"X-Request-ID": request_id} if request_id else None
         try:
-            response = self._client.request(method, path, json=payload, headers=headers)
+            if require_success_without_redirects:
+                response = self._client.request(
+                    method, path, json=payload, headers=headers, follow_redirects=False
+                )
+            else:
+                response = self._client.request(method, path, json=payload, headers=headers)
         except httpx.HTTPError as error:
             raise RuntimeError("Trussium runtime request failed.") from error
-        if response.is_error:
+        if response.is_error or (require_success_without_redirects and not response.is_success):
             code = _error_code(response)
             raise APIError(response.status_code, code)
         response_payload = response.json()
