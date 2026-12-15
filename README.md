@@ -5,12 +5,16 @@ or host the runtime, Kubernetes, Helm, or `trussium-operator`.
 
 ## Install
 
-Download the wheel asset from the desired [GitHub Release](https://github.com/trussiumhq/trussium-python/releases),
-then install it with pip. The release version appears in the wheel filename:
+After the pending PyPI publisher is configured and the first release succeeds,
+install the package from PyPI with Python 3.12 or newer:
 
 ```bash
-python -m pip install ./trussium_sdk-<version>-py3-none-any.whl
+python -m pip install --upgrade trussium-sdk
 ```
+
+Until then, install the wheel attached to the desired
+[GitHub Release](https://github.com/trussiumhq/trussium-python/releases). Wheel
+and source archives remain attached to each release.
 
 ## Usage
 
@@ -96,6 +100,7 @@ CodeQL scans the Python source on pull requests and on a weekly schedule.
 
 Conventional Commits on `main` drive semantic versioning. Successful release
 runs create a version commit, `v<version>` Git tag, GitHub Release, and attach
-the built wheel and source archive. PyPI publishing is intentionally disabled;
-the SDK can be installed from a GitHub release asset or source checkout until
-a separate package-registry release is configured.
+the built wheel and source archive. Stable tags publish to PyPI through OIDC
+Trusted Publishing once the pending publisher is configured. See
+[`docs/PYPI_PUBLISHING.md`](docs/PYPI_PUBLISHING.md) for the workflow and
+publisher settings.
